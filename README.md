@@ -52,7 +52,6 @@ AI-Automation/
 │   ├── database.py
 │   └── knowledge_base.py
 ├── screenshots/
-├── .env
 ├── .gitignore
 ├── README.md
 └── requirements.txt
@@ -63,7 +62,7 @@ AI-Automation/
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/waqas-aiautomation/techstore-ai-customer-support.git
 ```
 
 ### 2. Open the project folder
