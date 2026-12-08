@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TechStore AI Support</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #eaf0f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 500px;
+            height: 650px;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.12);
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 20px;
+        }
+
+        header h2 {
+            margin: 0 0 5px;
+        }
+
+        header p {
+            margin: 0;
+            color: #cbd5e1;
+            font-size: 13px;
+        }
+
+        #chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .message {
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            max-width: 85%;
+            line-height: 1.5;
+        }
+
+        .bot {
+            background: #e2e8f0;
+            color: #1e293b;
+            align-self: flex-start;
+        }
+
+        .user {
+            background: #2563eb;
+            color: white;
+            margin-left: auto;
+        }
+
+        .input-area {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #e2e8f0;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="chat-container">
+
+        <header>
+            <h2>TechStore Support</h2>
+            <p>AI Customer Assistant</p>
+        </header>
+
+        <div id="chat-box">
+
+            <div class="message bot">
+                Hello! Welcome to TechStore.
+                How can I help you today?
+            </div>
+
+        </div>
+
+        <div class="input-area">
+
+            <input
+                type="text"
+                id="user-input"
+                placeholder="Type your question..."
+            >
+
+            <button onclick="sendMessage()">Send</button>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        async function sendMessage() {
+
+            const input = document.getElementById("user-input");
+            const chatBox = document.getElementById("chat-box");
+            const sendButton = document.querySelector(".input-area button");
+
+            const question = input.value.trim();
+
+            if (!question) {
+                return;
+            }
+
+            sendButton.disabled = true;
+            sendButton.textContent = "Sending...";
+
+            const userMessage = document.createElement("div");
+
+            userMessage.className = "message user";
+            userMessage.textContent = question;
+
+            chatBox.appendChild(userMessage);
+
+            input.value = "";
+
+            const loadingMessage = document.createElement("div");
+
+            loadingMessage.className = "message bot";
+            loadingMessage.textContent = "Typing...";
+
+            chatBox.appendChild(loadingMessage);
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+
+                const response = await fetch(
+                    "http://127.0.0.1:8000/chat",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            question: question
+                        })
+                    }
+                );
+
+if (response.status === 429) {
+
+    loadingMessage.textContent =
+        "You've reached your message limit. Please wait one minute before trying again.";
+
+} else if (!response.ok) {
+
+    throw new Error("API request failed");
+
+} else {
+
+    const data = await response.json();
+
+    loadingMessage.textContent = data.answer;
+
+}
+
+            } catch (error) {
+
+                loadingMessage.textContent =
+                    "Sorry, our support system is unavailable.";
+
+                console.error("Chat Error:", error);
+
+            } finally {
+
+                sendButton.disabled = false;
+                sendButton.textContent = "Send";
+
+            }
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+        }
+
+    </script>
+
+</body>
+
+</html>

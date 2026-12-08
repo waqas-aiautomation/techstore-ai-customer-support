@@ -1,0 +1,8 @@
+
+company_name: TechStore
+business_hours: Monday to Saturday, 9 AM to 6 PM.
+delivery: Standard delivery takes 3-5 business days.
+payment: We accept cash on delivery and online payments.
+return: Customers can return products within 7 days.
+customer_support: Our support team is available during business hours.
+pricing: Product prices depend on the selected item.

@@ -1,0 +1,554 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TechStore Admin Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 25px 35px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        header p {
+            color: #cbd5e1;
+            margin-bottom: 0;
+        }
+
+        main {
+            padding: 30px;
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .stat-card h3 {
+            color: #64748b;
+            font-size: 14px;
+            margin-top: 0;
+        }
+
+        .stat-card p {
+            font-size: 28px;
+            font-weight: bold;
+            color: #172554;
+            margin-bottom: 0;
+        }
+
+        #search-input,
+        #status-filter {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            background: white;
+        }
+
+        #search-input {
+            margin: 15px 0;
+        }
+
+        #search-input:focus,
+        #status-filter:focus {
+            border-color: #2563eb;
+        }
+
+        #status-filter {
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+
+        .conversation-card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .conversation-card h3 {
+            font-size: 15px;
+            color: #475569;
+        }
+
+        .conversation-card p {
+            line-height: 1.6;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .status-success {
+            color: #15803d;
+            background: #dcfce7;
+        }
+
+        .status-warning {
+            color: #b45309;
+            background: #fef3c7;
+        }
+
+        .status-error {
+            color: #b91c1c;
+            background: #fee2e2;
+        }
+
+        @media (max-width: 650px) {
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+
+            .top-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>TechStore Admin Dashboard</h1>
+        <p>Customer Support Conversation History</p>
+    </header>
+
+    <main>
+
+        <div class="top-bar">
+            <h2>Conversations</h2>
+
+            <button onclick="loadConversations()">
+                Refresh Conversations
+            </button>
+            <button onclick="exportConversations()">
+    Export CSV
+</button>
+        </div>
+
+        <!-- Dashboard Statistics -->
+
+        <div class="stats-container">
+
+            <div class="stat-card">
+                <h3>Total Conversations</h3>
+                <p id="total-conversations">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>AI Answered</h3>
+                <p id="ai-answered">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Human Support</h3>
+                <p id="human-support">0</p>
+            </div>
+
+        </div>
+
+        <!-- Search -->
+
+        <input
+            type="text"
+            id="search-input"
+            placeholder="Search questions, answers or status..."
+        >
+
+        <!-- Status Filter -->
+
+        <select id="status-filter">
+
+            <option value="all">All Conversations</option>
+
+            <option value="answered">AI Answered</option>
+
+            <option value="needs_human_support">
+                Human Support
+            </option>
+
+            <option value="error">Errors</option>
+
+        </select>
+
+        <!-- Conversation List -->
+
+        <div id="conversations">
+            <p>Loading conversations...</p>
+        </div>
+
+    </main>
+
+    <script>
+
+        const container = document.getElementById("conversations");
+
+        const searchInput = document.getElementById("search-input");
+
+        const statusFilter = document.getElementById("status-filter");
+
+
+        // Search event
+
+        searchInput.addEventListener("input", function () {
+
+            applySearch();
+
+        });
+
+
+        // Filter event
+
+        statusFilter.addEventListener("change", function () {
+
+            applySearch();
+
+        });
+
+
+        // Load conversations from API
+
+        async function loadConversations() {
+
+            container.innerHTML = "<p>Loading conversations...</p>";
+
+            try {
+
+                const response = await fetch(
+                    "http://127.0.0.1:8000/conversations"
+                );
+
+                if (!response.ok) {
+
+                    throw new Error("Could not fetch conversations");
+
+                }
+
+                const data = await response.json();
+
+
+                // Calculate statistics
+
+                const total = data.conversations.length;
+
+                const answered = data.conversations.filter(
+                    conversation => conversation.status === "answered"
+                ).length;
+
+                const humanSupport = data.conversations.filter(
+                    conversation => conversation.status === "needs_human_support"
+                ).length;
+
+
+                // Display statistics
+
+                document.getElementById("total-conversations").textContent = total;
+
+                document.getElementById("ai-answered").textContent = answered;
+
+                document.getElementById("human-support").textContent = humanSupport;
+
+
+                // Clear old conversations
+
+                container.innerHTML = "";
+
+
+                if (data.conversations.length === 0) {
+
+                    container.innerHTML = "<p>No conversations found.</p>";
+
+                    return;
+
+                }
+
+
+                // Create conversation cards
+
+                data.conversations.forEach(conversation => {
+
+                    const card = document.createElement("div");
+
+                    card.className = "conversation-card";
+
+
+                    // Select status color
+
+                    let statusClass = "";
+
+                    if (conversation.status === "answered") {
+
+                        statusClass = "status-success";
+
+                    }
+                    else if (conversation.status === "needs_human_support") {
+
+                        statusClass = "status-warning";
+
+                    }
+                    else {
+
+                        statusClass = "status-error";
+
+                    }
+
+
+                    card.innerHTML = `
+                        <hr>
+
+                        <h3>Customer Question</h3>
+                        <p class="customer-question"></p>
+
+                        <h3>AI Answer</h3>
+                        <p class="ai-answer"></p>
+
+                        <p>
+                            <strong>Status:</strong>
+                            <span class="status ${statusClass}"></span>
+                        </p>
+
+                        <p>
+                            <strong>Date:</strong>
+                            <span class="conversation-date"></span>
+                        </p>
+                    `;
+
+
+                    // Insert conversation data safely
+
+                    card.querySelector(".customer-question").textContent =
+                        conversation.question;
+
+                    card.querySelector(".ai-answer").textContent =
+                        conversation.answer;
+
+                    card.querySelector(".status").textContent =
+                        conversation.status;
+
+                    card.querySelector(".conversation-date").textContent =
+                        conversation.created_at;
+
+
+                    container.appendChild(card);
+
+                });
+
+
+                // Apply search and filter after loading
+
+                applySearch();
+
+
+            } catch (error) {
+
+                container.innerHTML =
+                    "<p>Could not load conversations. Check that your API server is running.</p>";
+
+                console.error("Dashboard Error:", error);
+
+            }
+
+        }
+
+
+        // Apply search and status filter
+
+        function applySearch() {
+
+            const searchTerm = searchInput.value.toLowerCase().trim();
+
+            const selectedStatus = statusFilter.value;
+
+            const cards = container.querySelectorAll(".conversation-card");
+
+
+            cards.forEach(card => {
+
+                const conversationText = card.textContent.toLowerCase();
+
+                const status = card.querySelector(".status").textContent.trim();
+
+
+                const matchesSearch =
+                    conversationText.includes(searchTerm);
+
+
+                const matchesStatus =
+                    selectedStatus === "all" || status === selectedStatus;
+
+
+                card.style.display =
+                    matchesSearch && matchesStatus ? "block" : "none";
+
+            });
+
+
+            showNoResultsMessage();
+
+        }
+
+
+        // Display message when no conversations match
+
+        function showNoResultsMessage() {
+
+            const cards = container.querySelectorAll(".conversation-card");
+
+            const visibleCards = Array.from(cards).filter(
+                card => card.style.display !== "none"
+            );
+
+            let message = document.getElementById("no-results");
+
+
+            if (cards.length > 0 && visibleCards.length === 0) {
+
+                if (!message) {
+
+                    message = document.createElement("p");
+
+                    message.id = "no-results";
+
+                    message.textContent =
+                        "No matching conversations found.";
+
+                    container.appendChild(message);
+
+                }
+
+            }
+            else if (message) {
+
+                message.remove();
+
+            }
+
+        }
+
+
+        // Automatically load conversations when page opens
+
+        loadConversations();
+async function exportConversations() {
+
+    try {
+        const response = await fetch("http://127.0.0.1:8000/conversations");
+
+        if (!response.ok) {
+            throw new Error("Could not fetch conversations");
+        }
+
+        const data = await response.json();
+
+        const headers = [
+            "ID",
+            "Customer Question",
+            "AI Answer",
+            "Status",
+            "Date"
+        ];
+
+        const rows = data.conversations.map(conversation => [
+            conversation.id,
+            conversation.question,
+            conversation.answer,
+            conversation.status,
+            conversation.created_at
+        ]);
+
+        const csvContent = [headers, ...rows]
+            .map(row =>
+                row.map(value =>
+                    `"${String(value ?? "").replace(/"/g, '""')}"`
+                ).join(",")
+            )
+            .join("\n");
+
+        const blob = new Blob(
+            ["\uFEFF" + csvContent],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "techstore_conversations.csv";
+
+        link.click();
+
+        URL.revokeObjectURL(url);
+
+    } catch (error) {
+        alert("Could not export conversations. Check your API server.");
+        console.error(error);
+    }
+}
+    </script>
+
+</body>
+</html>
