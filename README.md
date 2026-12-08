@@ -23,6 +23,15 @@ If the AI cannot find an answer in the company knowledge base, it directs the cu
 - Export conversations to CSV
 - Basic API rate limiting
 - Prompt-level protection against instruction manipulation
+## Application Screenshots
+
+### Customer Chat Interface
+
+![Customer Chat](screenshots/customer-chat.png)
+
+### Admin Dashboard
+
+![Admin Dashboard](screenshots/admin-dashboard.png)
 
 ## Technologies Used
 
